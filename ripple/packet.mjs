@@ -1,4 +1,5 @@
 export const COLS=10, ROWS=8, FRAME_MS=350, MAX_BYTES=20471;
+const MAX_FRAMES=Math.ceil((MAX_BYTES+4)/28);
 export function crc16(data){let c=65535;for(const b of data){c^=b<<8;for(let i=0;i<8;i++)c=c&32768?(c<<1)^0x1021:c<<1;c&=65535;}return c;}
 export function encode(text,id=1){return encodeBytes(new TextEncoder().encode(text),id);}
 export function encodeBytes(bytes,id=1){
@@ -9,7 +10,7 @@ export function encodeBytes(bytes,id=1){
 }
 export function bits(frame){return Array.from(frame).flatMap(b=>Array.from({length:8},(_,i)=>(b>>(7-i))&1));}
 export function packetInfo(f){if(f.length===35&&f[0]===0xd7)return {id:f[1],index:(f[2]<<4)|(f[3]>>4),total:((f[3]&15)<<8)|f[4],size:28,offset:5};return null;}
-export function parseBits(values){if(values.length!==280)return null;const f=new Uint8Array(35);values.forEach((b,i)=>{f[i>>3]|=(b?1:0)<<(7-i%8);});const p=packetInfo(f);if(!p||p.total<1||p.index>=p.total||crc16(f.slice(0,33))!==((f[33]<<8)|f[34]))return null;return f;}
+export function parseBits(values){if(values.length!==280)return null;const f=new Uint8Array(35);values.forEach((b,i)=>{f[i>>3]|=(b?1:0)<<(7-i%8);});const p=packetInfo(f);if(!p||p.total<1||p.total>MAX_FRAMES||p.index>=p.total||crc16(f.slice(0,33))!==((f[33]<<8)|f[34]))return null;return f;}
 export class Receiver{
  constructor(){this.reset();}
  reset(){this.id=null;this.total=0;this.size=0;this.parts=new Map();this.text=null;this.bytes=null;}
